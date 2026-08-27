@@ -4,6 +4,7 @@ dist/
 coverage/
 *.log
 *.pdf
+*.pptx
 
 .env
 .env.*
