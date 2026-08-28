@@ -25,8 +25,13 @@ const sheets: SheetsAdapter = isLive
   : new FixtureSheetsAdapter();
 
 async function main() {
-  console.log(`Lua HR Junior ${isLive ? 'live' : 'fixture'} demo\n`);
+  console.log('======================================================================');
+  console.log(`  Lua HR Junior Audit & Simulation (${isLive ? 'LIVE' : 'FIXTURE'} Mode)`);
+  console.log('======================================================================\n');
 
+  // -------------------------------------------------------------
+  // 1. WhatsApp Leave Request in Arabic
+  // -------------------------------------------------------------
   const fallbackEmployee = employees.find((employee) => employee.id === '5002')!;
   let employee = fallbackEmployee;
 
@@ -42,9 +47,15 @@ async function main() {
     }
   }
 
-  console.log('1. WhatsApp leave request in Arabic');
-  console.log(`Employee: ${employee.nameAr} / ${employee.name}`);
+  console.log('----------------------------------------------------------------------');
+  console.log('1. WhatsApp Leave Request in Arabic');
+  console.log(
+    `   Employee: ${employee.nameAr && employee.nameAr !== employee.name ? `${employee.nameAr} / ${employee.name}` : employee.name} (ID: ${employee.id})`
+  );
+  console.log('----------------------------------------------------------------------');
+
   try {
+    console.log('   [1.1 Preview Request]');
     const preview = await previewLeave(
       employee,
       'annual',
@@ -53,7 +64,9 @@ async function main() {
       bamboo,
       'ar'
     );
-    console.log(preview.message);
+    console.log(`   ${preview.message}\n`);
+
+    console.log('   [1.2 Submission to BambooHR]');
     const submitted = await submitLeave(
       employee,
       'annual',
@@ -62,8 +75,10 @@ async function main() {
       bamboo,
       'ar'
     );
-    console.log(submitted.message);
+    console.log(`   ${submitted.message}\n`);
+
     if (submitted.request) {
+      console.log('   [1.3 Manager Approval Decision]');
       const decision = await decideLeave(
         bamboo,
         submitted.request.id,
@@ -71,13 +86,14 @@ async function main() {
         'التغطية متوفرة',
         'ar'
       );
-      console.log(decision.message);
+      console.log(`   ${decision.message}\n`);
     }
   } catch (err) {
     console.log(
-      `(BambooHR live call for ${employee.id} skipped: ${err instanceof Error ? err.message : String(err)})`
+      `   (BambooHR live call for ${employee.id} failed: ${err instanceof Error ? err.message : String(err)}; falling back to fixture)\n`
     );
     const fixtureBamboo = new FixtureBambooHRAdapter();
+    console.log('   [1.1 Preview Request]');
     const preview = await previewLeave(
       fallbackEmployee,
       'annual',
@@ -86,7 +102,9 @@ async function main() {
       fixtureBamboo,
       'ar'
     );
-    console.log(preview.message);
+    console.log(`   ${preview.message}\n`);
+
+    console.log('   [1.2 Submission to BambooHR]');
     const submitted = await submitLeave(
       fallbackEmployee,
       'annual',
@@ -95,8 +113,10 @@ async function main() {
       fixtureBamboo,
       'ar'
     );
-    console.log(submitted.message);
+    console.log(`   ${submitted.message}\n`);
+
     if (submitted.request) {
+      console.log('   [1.3 Manager Approval Decision]');
       const decision = await decideLeave(
         fixtureBamboo,
         submitted.request.id,
@@ -104,57 +124,101 @@ async function main() {
         'التغطية متوفرة',
         'ar'
       );
-      console.log(decision.message);
+      console.log(`   ${decision.message}\n`);
     }
   }
 
+  // -------------------------------------------------------------
+  // 2. Web Daily Check-in in English
+  // -------------------------------------------------------------
   const fatima = employees.find((employee) => employee.id === '5003')!;
-  console.log('\n2. Web daily check-in in English');
-  const checkIn = await submitCheckIn(
-    {
-      timestamp: '2026-08-26T09:00:00.000Z',
-      employeeId: fatima.id,
-      employeeName: fatima.name,
-      submittedByEmployeeId: '5001',
-      country: fatima.country,
-      channel: 'web',
-      accomplishment: 'Completed the Q3 report.',
-      blocker: 'Waiting for vendor pricing.',
-      rating: 4,
-      language: 'en',
-    },
-    sheets
-  );
-  console.log(checkIn.message);
+  const checkInPayload = {
+    timestamp: '2026-08-26T09:00:00.000Z',
+    employeeId: fatima.id,
+    employeeName: fatima.name,
+    submittedByEmployeeId: '5001',
+    country: fatima.country,
+    channel: 'web' as const,
+    accomplishment: 'Completed the Q3 report.',
+    blocker: 'Waiting for vendor pricing.',
+    rating: 4,
+    language: 'en' as const,
+  };
 
-  console.log('\n3. Gratuity');
+  console.log('----------------------------------------------------------------------');
+  console.log('2. Web Daily Check-in in English');
+  console.log('----------------------------------------------------------------------');
+  console.log('   [2.1 Submitted Payload Summary]');
   console.log(
-    JSON.stringify(
-      calculateGratuity({
-        country: 'KSA',
-        hireDate: '2020-01-01',
-        terminationDate: '2026-08-26',
-        monthlySalary: 15000,
-        reason: 'employer_termination',
-      }),
-      null,
-      2
-    )
+    `   • Employee:       ${checkInPayload.employeeName} (ID: ${checkInPayload.employeeId}, Country: ${checkInPayload.country})`
+  );
+  console.log(`   • Accomplishment: ${checkInPayload.accomplishment}`);
+  console.log(`   • Blocker:        ${checkInPayload.blocker}`);
+  console.log(`   • Rating:         ${checkInPayload.rating}/5\n`);
+
+  const checkIn = await submitCheckIn(checkInPayload, sheets);
+  console.log('   [2.2 Confirmation Message]');
+  console.log(
+    `   ${checkIn.message}${checkIn.rowNumber ? ` (Appended to Sheet Row: ${checkIn.rowNumber})` : ''}\n`
   );
 
-  console.log('\n4. Iqama');
-  console.log(JSON.stringify(checkIqama('2026-09-15', '2026-08-26'), null, 2));
+  // -------------------------------------------------------------
+  // 3. Gratuity Calculation
+  // -------------------------------------------------------------
+  console.log('----------------------------------------------------------------------');
+  console.log('3. End-of-Service Gratuity Calculation');
+  console.log('----------------------------------------------------------------------');
+  console.log('   [3.1 KSA Employer Termination (6.65 Years Service, 15,000 SAR/month)]');
+  const gratuityResult = calculateGratuity({
+    country: 'KSA',
+    hireDate: '2020-01-01',
+    terminationDate: '2026-08-26',
+    monthlySalary: 15000,
+    reason: 'employer_termination',
+  });
+  console.log(JSON.stringify(gratuityResult, null, 2) + '\n');
 
-  console.log('\n5. Policy search');
-  console.log(JSON.stringify(searchHRKnowledge('annual leave', 'KSA'), null, 2));
-  console.log(JSON.stringify(searchHRKnowledge('overtime pay regulations'), null, 2));
+  // -------------------------------------------------------------
+  // 4. Iqama Expiration Check
+  // -------------------------------------------------------------
+  console.log('----------------------------------------------------------------------');
+  console.log('4. Iqama Status & Expiration Check');
+  console.log('----------------------------------------------------------------------');
+  console.log('   [4.1 Expiry Warning Verification (20 Days Remaining - Critical)]');
+  const iqamaResult = checkIqama('2026-09-15', '2026-08-26');
+  console.log(JSON.stringify(iqamaResult, null, 2) + '\n');
 
-  console.log('\n6. Weekly summary');
+  // -------------------------------------------------------------
+  // 5. HR Policy Search
+  // -------------------------------------------------------------
+  console.log('----------------------------------------------------------------------');
+  console.log('5. HR Policy & Knowledge Base Search');
+  console.log('----------------------------------------------------------------------');
+  console.log('   [5.1 Known Policy Search (KSA Leave)]');
+  const knownPolicy = searchHRKnowledge('annual leave', 'KSA');
+  console.log(JSON.stringify(knownPolicy, null, 2) + '\n');
+
+  console.log('   [5.2 Unknown Policy (Escalation to HR)]');
+  const unknownPolicy = searchHRKnowledge('overtime pay regulations');
+  console.log(JSON.stringify(unknownPolicy, null, 2) + '\n');
+
+  // -------------------------------------------------------------
+  // 6. Weekly Team Performance Summary (Conversational Tool)
+  // -------------------------------------------------------------
+  console.log(`-------------------------------------------------------`);
+  console.log(`6. Weekly Team Performance Summary (HeyLua Tool)`);
+  console.log(`   User Prompt: "How did Khaled's team perform this week?"`);
+  console.log(`   Agent Action: Invokes 'weekly_summary' for Manager 5001`);
+  console.log(`   Date Range: 2026-08-24 to 2026-08-28`);
+  console.log(`-------------------------------------------------------`);
   const team = employees.filter((employee) => employee.managerId === '5001');
   const summary = await getWeeklySummary(team, '2026-08-24', '2026-08-28', sheets);
-  console.log(JSON.stringify(summary, null, 2));
+  console.log(`  🤖 Agent Weekly Performance Report:`);
+  console.log(JSON.stringify(summary, null, 2) + '\n');
 
-  console.log('\nDemo complete');
+  console.log(`=======================================================`);
+  console.log(`  Demo Walkthrough Completed Successfully`);
+  console.log(`=======================================================`);
 }
 
 main().catch((error: unknown) => {
