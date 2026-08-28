@@ -27,13 +27,41 @@ const sheets: SheetsAdapter = isLive
 async function main() {
   console.log(`Lua HR Junior ${isLive ? 'live' : 'fixture'} demo\n`);
 
-  const tariq = employees.find((employee) => employee.id === '5002')!;
+  const fallbackEmployee = employees.find((employee) => employee.id === '5002')!;
+  let employee = fallbackEmployee;
+
+  if (isLive) {
+    const liveEmployeeId = process.env.BAMBOOHR_TEST_EMPLOYEE_ID || '4';
+    try {
+      const liveEmployee = await bamboo.getEmployee(liveEmployeeId);
+      if (liveEmployee) {
+        employee = liveEmployee;
+      }
+    } catch {
+      // fallback to fixture employee
+    }
+  }
+
   console.log('1. WhatsApp leave request in Arabic');
-  console.log(`Employee: ${tariq.nameAr} / ${tariq.name}`);
+  console.log(`Employee: ${employee.nameAr} / ${employee.name}`);
   try {
-    const preview = await previewLeave(tariq, 'annual', '2026-09-01', '2026-09-05', bamboo, 'ar');
+    const preview = await previewLeave(
+      employee,
+      'annual',
+      '2026-10-01',
+      '2026-10-03',
+      bamboo,
+      'ar'
+    );
     console.log(preview.message);
-    const submitted = await submitLeave(tariq, 'annual', '2026-09-01', '2026-09-05', bamboo, 'ar');
+    const submitted = await submitLeave(
+      employee,
+      'annual',
+      '2026-10-01',
+      '2026-10-03',
+      bamboo,
+      'ar'
+    );
     console.log(submitted.message);
     if (submitted.request) {
       const decision = await decideLeave(
@@ -47,35 +75,37 @@ async function main() {
     }
   } catch (err) {
     console.log(
-      `(BambooHR live call for fixture employee 5002 skipped: ${err instanceof Error ? err.message : String(err)})`
+      `(BambooHR live call for ${employee.id} skipped: ${err instanceof Error ? err.message : String(err)})`
     );
     const fixtureBamboo = new FixtureBambooHRAdapter();
     const preview = await previewLeave(
-      tariq,
+      fallbackEmployee,
       'annual',
-      '2026-09-01',
-      '2026-09-05',
+      '2026-10-01',
+      '2026-10-03',
       fixtureBamboo,
       'ar'
     );
     console.log(preview.message);
     const submitted = await submitLeave(
-      tariq,
+      fallbackEmployee,
       'annual',
-      '2026-09-01',
-      '2026-09-05',
+      '2026-10-01',
+      '2026-10-03',
       fixtureBamboo,
       'ar'
     );
     console.log(submitted.message);
-    const decision = await decideLeave(
-      fixtureBamboo,
-      submitted.request!.id,
-      'approved',
-      'التغطية متوفرة',
-      'ar'
-    );
-    console.log(decision.message);
+    if (submitted.request) {
+      const decision = await decideLeave(
+        fixtureBamboo,
+        submitted.request.id,
+        'approved',
+        'التغطية متوفرة',
+        'ar'
+      );
+      console.log(decision.message);
+    }
   }
 
   const fatima = employees.find((employee) => employee.id === '5003')!;

@@ -1,3 +1,4 @@
+import './src/config.js';
 import fs from 'node:fs';
 import { LiveBambooHRAdapter } from './src/integrations/bamboohr.js';
 import { decideLeave, previewLeave, submitLeave } from './src/workflows/leave.js';

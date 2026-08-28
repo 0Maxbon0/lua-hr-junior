@@ -1,4 +1,17 @@
+import dns from 'node:dns';
+import net from 'node:net';
 import fs from 'node:fs';
+
+try {
+  if (net.setDefaultAutoSelectFamily) {
+    net.setDefaultAutoSelectFamily(false);
+  }
+  if (dns.setDefaultResultOrder) {
+    dns.setDefaultResultOrder('ipv4first');
+  }
+} catch {
+  // Ignore in environments where network options are not supported
+}
 
 export interface Config {
   adapterMode: 'fixture' | 'live';
