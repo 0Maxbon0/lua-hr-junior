@@ -73,9 +73,11 @@ HeyLua manages conversational state and intent recognition, while TypeScript str
 ## Project Structure
 
 ```
-├── .env.example                  # Template for live credentials
+├── .env.example                  # Template for live credentials (.env)
 ├── service-account-key.json      # Google Service Account credentials (optional for live mode)
 ├── package.json                  # Dependencies and run scripts
+├── tsconfig.json                 # TypeScript compiler configuration
+├── vitest.config.ts              # Vitest test runner configuration
 ├── scripts/
 │   └── demo.ts                   # Workflow walkthrough script (Fixture & Live)
 ├── src/
@@ -93,6 +95,7 @@ HeyLua manages conversational state and intent recognition, while TypeScript str
 │   └── workflows/
 │       ├── leave.ts              # Leave preview, submit, and decision logic
 │       └── performance.ts        # Daily check-in and weekly summary logic
+├── test-leave.ts                 # Dedicated script to test live BambooHR API
 ├── test-sheet.ts                 # Dedicated script to test live Google Sheet writes
 └── tests/                        # Vitest automated test suite
     ├── adapters.spec.ts          # Adapter verification
@@ -129,11 +132,12 @@ Connects to real external services:
 ADAPTER_MODE=live
 
 # BambooHR Configuration
-BAMBOOHR_COMPANY_DOMAIN=yourcompany
+BAMBOOHR_COMPANY_DOMAIN=trial0c70db20
 BAMBOOHR_API_KEY=your_api_key
-BAMBOOHR_TIME_OFF_TYPE_ANNUAL_ID=1
-BAMBOOHR_TIME_OFF_TYPE_SICK_ID=2
-BAMBOOHR_TIME_OFF_TYPE_EMERGENCY_ID=3
+BAMBOOHR_TEST_EMPLOYEE_ID=4
+BAMBOOHR_TIME_OFF_TYPE_ANNUAL_ID=78
+BAMBOOHR_TIME_OFF_TYPE_SICK_ID=79
+BAMBOOHR_TIME_OFF_TYPE_EMERGENCY_ID=77
 
 # Google Sheets Configuration
 GOOGLE_APPLICATION_CREDENTIALS=service-account-key.json
@@ -148,16 +152,20 @@ GOOGLE_SHEET_READ_RANGE=DailyCheckIns!A:K
 
 ## Commands & Execution
 
-| Command              | Description                                                                                                                      |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run demo`       | Runs the full workflow demo in **fixture mode** (Arabic WhatsApp leave, English web check-in, gratuity, Iqama, weekly summary).  |
-| `npm run demo:live`  | Runs the workflow demo in **live mode** (submits check-in to your live Google Sheet).                                            |
-| `npm run test:leave` | Executes live **BambooHR leave workflow** test (employee fetch, balance check, leave preview, submission, and manager approval). |
-| `npm run test:sheet` | Executes a direct append and read from your **live Google Sheet** (`DailyCheckIns`).                                             |
-| `npm test`           | Runs the Vitest test suite in isolated fixture mode (31 tests across 6 files).                                                   |
-| `npm run validate`   | Runs formatting check, TypeScript typecheck, ESLint, Vitest, and build.                                                          |
-| `npm run build`      | Compiles TypeScript source to `dist/`.                                                                                           |
-| `npm run format`     | Automatically formats all TypeScript and Markdown files with Prettier.                                                           |
+| Command                           | Description                                                                                                                           |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run demo` _(or `npm start`)_ | Runs the full workflow walkthrough in **fixture mode** (offline in-memory simulation).                                                |
+| `npm run demo:live`               | Runs the full workflow walkthrough in **live mode** (against live BambooHR and live Google Sheets).                                   |
+| `npm run test:leave`              | Executes isolated live **BambooHR API** test (employee lookup, balance calculation, leave preview, submission, and manager approval). |
+| `npm run test:sheet`              | Executes isolated live **Google Sheets API** test (appends daily check-in row and aggregates weekly summary).                         |
+| `npm run dev`                     | Starts the **HeyLua Agent development server** in watch mode (`tsx watch src/index.ts`).                                              |
+| `npm test`                        | Runs the automated Vitest test suite in isolated fixture mode (31 unit tests across 6 files).                                         |
+| `npm run test:watch`              | Runs Vitest in interactive watch mode for TDD.                                                                                        |
+| `npm run validate`                | Complete CI pipeline: Prettier format check + TypeScript typecheck + ESLint + Vitest + TypeScript compilation.                        |
+| `npm run build`                   | Compiles TypeScript source to `dist/`.                                                                                                |
+| `npm run typecheck`               | Validates TypeScript types strictly without emitting files.                                                                           |
+| `npm run lint`                    | Runs ESLint code analysis.                                                                                                            |
+| `npm run format`                  | Automatically formats all TypeScript, JSON, and Markdown files with Prettier.                                                         |
 
 ### Quick Start Examples:
 
